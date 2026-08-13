@@ -230,7 +230,13 @@ class SemanticDoubleMergingSplitterNodeParser(NodeParser):
         for node in nodes:
             text = node.get_content()
             sentences = self.sentence_splitter(text)
-            sentences = [s.strip() for s in sentences]
+            # Strip whitespace and drop any sentences that are empty after
+            # stripping (e.g. produced by empty or whitespace-only text).
+            # Without this, `_create_initial_chunks` indexes into an empty
+            # list and raises IndexError instead of yielding no nodes.
+            sentences = [s.strip() for s in sentences if s.strip()]
+            if not sentences:
+                continue
             initial_chunks = self._create_initial_chunks(sentences)
             chunks = self._merge_initial_chunks(initial_chunks)
 

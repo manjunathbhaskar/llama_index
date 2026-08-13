@@ -146,6 +146,44 @@ def test_embed_model_single_sentence_document() -> None:
     assert nodes[0].get_content() == "Only one sentence here."
 
 
+def test_embed_model_empty_document_returns_no_nodes() -> None:
+    """An empty document must yield zero nodes instead of raising IndexError."""
+    empty_doc = Document(text="")
+    embed = MockEmbedding(embed_dim=4)
+    splitter = SemanticDoubleMergingSplitterNodeParser.from_defaults(
+        embed_model=embed,
+    )
+    nodes = splitter.get_nodes_from_documents([empty_doc])
+    assert nodes == []
+
+
+def test_embed_model_whitespace_only_document_returns_no_nodes() -> None:
+    """A whitespace-only document must yield zero nodes instead of raising IndexError."""
+    whitespace_doc = Document(text="   \n\n  ")
+    embed = MockEmbedding(embed_dim=4)
+    splitter = SemanticDoubleMergingSplitterNodeParser.from_defaults(
+        embed_model=embed,
+    )
+    nodes = splitter.get_nodes_from_documents([whitespace_doc])
+    assert nodes == []
+
+
+def test_embed_model_mixed_empty_and_nonempty_documents() -> None:
+    """
+    An empty document mixed with a real one must not crash, and the real
+    document must still be parsed normally.
+    """
+    empty_doc = Document(text="")
+    real_doc = Document(text="Only one sentence here.")
+    embed = MockEmbedding(embed_dim=4)
+    splitter = SemanticDoubleMergingSplitterNodeParser.from_defaults(
+        embed_model=embed,
+    )
+    nodes = splitter.get_nodes_from_documents([empty_doc, real_doc])
+    assert len(nodes) == 1
+    assert nodes[0].get_content() == "Only one sentence here."
+
+
 def test_clean_text_advanced() -> None:
     """Test that _clean_text_advanced properly filters out stopwords from a string."""
     from llama_index.core.utils import globals_helper
